@@ -1,3 +1,8 @@
+const createElements = (arr) => {
+    const htmlElements = arr.map((el) => `<span class="btn">${el}</span>`);
+    return(htmlElements.join(' '));
+};
+
 const loadLessons=()=>{
     fetch('https://openapi.programming-hero.com/api/levels/all')
     .then(res=>res.json())
@@ -20,6 +25,34 @@ const loadLevelWord=(id)=>{
       clickBtn.classList.add('active');
       displayLevelWord(data.data) 
     }); 
+};
+
+const loadWordDetail= async(id)=>{
+   const url=`https://openapi.programming-hero.com/api/word/${id}`;
+   const res=await fetch(url);
+   const details =await res.json();
+   displayWordDetails(details.data);
+};
+
+const displayWordDetails=(word)=>{
+   const detailsBox=document.getElementById('details-container');
+   detailsBox.innerHTML=`<div id="details-container" class="space-y-5">
+       <div class=""> 
+        <h2 class="text-2xl font-bold">${word.word}( <i class="fa-solid fa-microphone"></i>   :${word.pronunciation})</h2>
+       </div>
+       <div class="">
+        <h2 class="font-bold">Meaning</h2>
+        <p>${word.meaning}</p>
+       </div>
+       <div class="">
+        <h2 class="font-bold">Example</h2>
+        <p>${word.sentence}</p>
+       </div>
+       <div class="">
+        <h2 class="font-bold">Synonym</h2>
+        <div class="">${createElements(word.synonyms)}</div>
+       </div>`;
+   document.getElementById('word_modal').showModal();
 };
 
 const displayLevelWord=(words)=>{
@@ -46,7 +79,7 @@ const displayLevelWord=(words)=>{
         <p class="font-semibold">Meaning / Pronunciation</p>
         <div class="text-2xl font-medium font-bangla">"${word.meaning? word.meaning : "The meaning couldn't be found"} / ${word.pronunciation? word.pronunciation : "The pronunciation couldn't be found" }"</div>
         <div class="flex justify-between items-center">
-            <button onClick="my_modal_5.showModal()" class="btn bg-[#1A91FF10] hover:bg-[#1A91FF80] "><i class="fa-solid fa-circle-info"></i></button>
+            <button onClick="loadWordDetail(${word.id})" class="btn bg-[#1A91FF10] hover:bg-[#1A91FF80] "><i class="fa-solid fa-circle-info"></i></button>
             <button class="btn bg-[#1A91FF10] hover:bg-[#1A91FF80]"><i class="fa-solid fa-volume-high"></i></button>
         </div>
 
@@ -70,4 +103,29 @@ const displayLessons=(lessons)=>{
     levelContainer.append(btnDiv);
   }
 };
+
+
 loadLessons();
+
+document.getElementById('btn-search').addEventListener("click", async () => {
+   const input = document.getElementById('input-search');
+   const searchValue = input.value.trim().toLowerCase();
+
+   const res = await fetch(`https://openapi.programming-hero.com/api/word/${searchValue}`);
+   const data = await res.json();
+   let words = [];
+
+   if (data.data) {
+      // If data.data is an array, use it; if it's an object, wrap in array
+      if (Array.isArray(data.data)) {
+         words = data.data.filter(word => word.word.toLowerCase().includes(searchValue));
+      } else if (typeof data.data === "object") {
+         // Check if the word matches the search
+         if (data.data.word && data.data.word.toLowerCase().includes(searchValue)) {
+            words = [data.data];
+         }
+      }
+   }
+
+   displayLevelWord(words);
+});
